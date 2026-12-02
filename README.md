@@ -5,6 +5,11 @@ Ett webbaserat minifieringsverktyg för HTML, CSS och JavaScript. Klistra in kod
 - [Lightning CSS](https://lightningcss.dev/) – optimering och minifiering av CSS.
 - [html-minifier-terser](https://github.com/terser/html-minifier-terser) – minifiering av HTML.
 
+![Mini Kod Verktyget](minifykod1.png)
+![Mini Kod Verktyget](minifykod2.png)
+![Mini Kod Verktyget](minifykod3.png)
+![Mini Kod Verktyget](minifykod4.png)
+
 ## Funktioner
 
 - **JavaScript:** minifieras med Terser. Det går att slå på eller av komprimering och namnförkortning.
