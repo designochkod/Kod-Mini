@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Kodoptimerare</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e8edf5;background:#0c1018;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#1a2940 0,transparent 55%),#0c1018}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.page{width:min(1160px,100% - 36px);margin:0 auto;padding:54px 0}
+header{margin-bottom:28px}
+.eyebrow{color:#86d7bd;font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{margin:11px 0 8px;font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.06em}
+.intro{max-width:660px;margin:0;color:#93a0b2;line-height:1.65}
+.panel{padding:20px;border:1px solid #242e3c;border-radius:17px;background:#111722}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:18px}
+.control{display:flex;align-items:center;gap:9px;color:#b9c4d3;font-size:.86rem}
+.control input{width:16px;height:16px;accent-color:#76d6b8}
+.actions{display:flex;gap:9px;margin-left:auto}
+button,.file-label{min-height:40px;padding:0 14px;border:1px solid #344155;border-radius:9px;color:#e8edf5;background:#1a2331;font-size:.86rem;font-weight:650;transition:background .15s,border-color .15s}
+button:hover,.file-label:hover{border-color:#76d6b8;background:#202c3d}
+button:focus-visible,.file-label:focus-within,textarea:focus-visible,input:focus-visible{outline:3px solid #82e1c1;outline-offset:3px}
+button.primary{border-color:#76d6b8;color:#071811;background:#76d6b8}
+button.primary:hover{background:#a0edd5}
+.file-label{display:inline-flex;align-items:center;cursor:pointer}
+.file-label input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.options-note{width:100%;margin:-4px 0 0;color:#77869a;font-size:.77rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.editor{min-width:0}
+.editor.wide{grid-column:1/-1}
+.editor-head{height:42px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.editor-title{color:#dfe7f2;font-size:.88rem;font-weight:650}
+.metrics{margin-left:auto;color:#7f8ca0;font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.editor-head button{min-height:31px;padding:0 10px;font-size:.75rem}
+textarea{display:block;width:100%;height:220px;min-height:220px;resize:vertical;padding:14px;border:1px solid #293445;border-radius:10px;color:#dce5f2;background:#0b1018;font:.82rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+.editor.wide textarea{height:250px;min-height:250px}
+textarea::placeholder{color:#586577}
+.status{min-height:1.5em;margin:15px 2px 0;color:#a7b5c7;font-size:.86rem}
+.status[data-kind="error"]{color:#ffaaa4}
+.status[data-kind="success"]{color:#86d7bd}
+.note{margin:12px 2px 0;color:#78869a;font-size:.78rem;line-height:1.55}
+.toast{position:fixed;z-index:10;right:22px;bottom:22px;width:min(440px,calc(100vw - 32px));padding:17px;border:1px solid #3a485d;border-radius:14px;background:#172131;box-shadow:0 18px 55px #0009}
+.toast[hidden]{display:none}
+.toast-title{margin:0 0 6px;color:#f0f4fa;font-size:.95rem;font-weight:700}
+.toast-message{margin:0;color:#aebacc;font-size:.84rem;line-height:1.5}
+.toast-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.toast-actions button{flex:1}
+@media(max-width:720px){
+.page{width:min(100% - 24px,560px);padding:34px 0}
+.grid{grid-template-columns:1fr}
+.editor.wide{grid-column:auto}
+.editor.wide textarea{height:220px;min-height:220px}
+.controls{align-items:flex-start}
+.actions{width:100%;margin-left:0}
+.actions>*{flex:1}
+.panel{padding:14px}
+.toast{right:12px;bottom:12px}
+}
+</style>
+</head>
+<body>
+<main class="page">
+<header>
+<div class="eyebrow">Kodoptimerare</div>
+<h1>Minifiera kod. Enkelt.</h1>
+<p class="intro">Klistra in HTML, CSS och JavaScript eller välj en fil. Se radantal och uppskattad storlek för både källkod och resultat.</p>
+</header>
+
+<section class="panel" aria-label="Kodoptimerare">
+<div class="controls" aria-label="Inställningar">
+<label class="control"><input id="compress" type="checkbox" checked> Komprimera JavaScript</label>
+<label class="control"><input id="mangle" type="checkbox" checked> Förkorta namn i JavaScript</label>
+<label class="control"><input id="htmlComments" type="checkbox"> Behåll HTML-kommentarer</label>
+<label class="file-label">Välj fil<input id="file" type="file" accept=".css,.html,.htm,.js,.mjs,.txt,text/css,text/html,text/javascript"></label>
+<div class="actions">
+<button id="optimize" class="primary" type="button">Optimera</button>
+<button id="clear" type="button">Rensa</button>
+</div>
+<p class="options-note">CSS och HTML minifieras automatiskt. Alternativen ovan gäller JavaScript och HTML-kommentarer.</p>
+</div>
+
+<div class="grid">
+<div class="editor">
+<div class="editor-head">
+<label class="editor-title" for="cssIn">CSS</label>
+<span class="metrics" id="cssInStats">0 rader · 0,00 KB</span>
+</div>
+<textarea id="cssIn" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSS-indata" placeholder="Klistra in CSS här"></textarea>
+</div>
+
+<div class="editor">
+<div class="editor-head">
+<label class="editor-title" for="cssOut">Optimerad CSS</label>
+<span class="metrics" id="cssOutStats">0 rader · 0,00 KB</span>
+<button type="button" data-copy="cssOut">Kopiera</button>
+</div>
+<textarea id="cssOut" readonly spellcheck="false" aria-label="Optimerad CSS"></textarea>
+</div>
+
+<div class="editor">
+<div class="editor-head">
+<label class="editor-title" for="htmlIn">HTML</label>
+<span class="metrics" id="htmlInStats">0 rader · 0,00 KB</span>
+</div>
+<textarea id="htmlIn" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML-indata" placeholder="Klistra in HTML här"></textarea>
+</div>
+
+<div class="editor">
+<div class="editor-head">
+<label class="editor-title" for="htmlOut">Optimerad HTML</label>
+<span class="metrics" id="htmlOutStats">0 rader · 0,00 KB</span>
+<button type="button" data-copy="htmlOut">Kopiera</button>
+</div>
+<textarea id="htmlOut" readonly spellcheck="false" aria-label="Optimerad HTML"></textarea>
+</div>
+
+<div class="editor wide">
+<div class="editor-head">
+<label class="editor-title" for="jsIn">JavaScript</label>
+<span class="metrics" id="jsInStats">0 rader · 0,00 KB</span>
+</div>
+<textarea id="jsIn" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScript-indata" placeholder="Klistra in JavaScript här"></textarea>
+</div>
+
+<div class="editor wide">
+<div class="editor-head">
+<label class="editor-title" for="jsOut">Optimerad JavaScript</label>
+<span class="metrics" id="jsOutStats">0 rader · 0,00 KB</span>
+<button type="button" data-copy="jsOut">Kopiera</button>
+</div>
+<textarea id="jsOut" readonly spellcheck="false" aria-label="Optimerad JavaScript"></textarea>
+</div>
+</div>
+
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<p class="note">Storleken beräknas utifrån UTF-8-kodning. Filer läses lokalt i webbläsaren. Verktygsbiblioteken hämtas från CDN. Granska optimerad kod före publicering.</p>
+</section>
+</main>
+
+<aside id="htmlChoiceToast" class="toast" role="group" aria-labelledby="toastTitle" aria-describedby="toastMessage" hidden>
+<p id="toastTitle" class="toast-title">Inline-kod hittades</p>
+<p id="toastMessage" class="toast-message">Vill du flytta CSS och JavaScript till sina egna fält, eller behålla all kod i HTML-fältet?</p>
+<div class="toast-actions">
+<button id="splitChoice" class="primary" type="button">Dela upp koden</button>
+<button id="keepChoice" type="button">Behåll allt i HTML</button>
+</div>
+</aside>
+
+<script type="module">
+import {minify as minifyJs} from "https://esm.sh/terser";
+import {minify as minifyHtml} from "https://esm.sh/html-minifier-terser";
+import initCss, {transform as transformCss} from "https://esm.run/lightningcss-wasm";
+
+const byId=id=>document.getElementById(id);
+const status=byId("status");
+const toast=byId("htmlChoiceToast");
+let cssReady;
+let keepInlineInHtml=false;
+let pendingHtml="";
+
+const updateStats=(fieldId,statsId)=>{
+const value=byId(fieldId).value;
+const rows=value.length?value.split(/\r\n|\r|\n/).length:0;
+const size=new TextEncoder().encode(value).length/1024;
+const rowLabel=rows===1?"rad":"rader";
+const sizeLabel=size.toLocaleString("sv-SE",{minimumFractionDigits:2,maximumFractionDigits:2});
+byId(statsId).textContent=rows+" "+rowLabel+" · "+sizeLabel+" KB";
+};
+
+const updateAllStats=()=>{
+[
+["cssIn","cssInStats"],
+["cssOut","cssOutStats"],
+["htmlIn","htmlInStats"],
+["htmlOut","htmlOutStats"],
+["jsIn","jsInStats"],
+["jsOut","jsOutStats"]
+].forEach(([fieldId,statsId])=>updateStats(fieldId,statsId));
+};
+
+const appendExtracted=(fieldId,content)=>{
+const field=byId(fieldId);
+const added=content.trim();
+if(!added)return;
+const existing=field.value.trim();
+field.value=existing?existing+"\n"+added:added;
+};
+
+const isJavaScriptType=attributes=>{
+const match=attributes.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+if(!match)return true;
+const type=(match[1]||match[2]||match[3]||"").trim().toLowerCase();
+return type==="module"||[
+"text/javascript",
+"application/javascript",
+"text/ecmascript",
+"application/ecmascript",
+"application/x-javascript"
+].includes(type);
+};
+
+const hasExtractableInlineCode=html=>{
+const hasStyle=/<style\b[^>]*>[\s\S]*?<\/style\s*>/i.test(html);
+const hasScript=/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi;
+let match;
+while((match=hasScript.exec(html))){
+if(!/\bsrc\s*=/i.test(match[1])&&isJavaScriptType(match[1]))return true;
+}
+return hasStyle;
+};
+
+const extractInlineCode=()=>{
+let html=byId("htmlIn").value;
+if(!html)return false;
+let changed=false;
+const cssParts=[];
+const jsParts=[];
+
+html=html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi,(whole,open,content,close)=>{
+changed=true;
+cssParts.push(content);
+return open+close;
+});
+
+html=html.replace(/(<script\b([^>]*)>)([\s\S]*?)(<\/script\s*>)/gi,(whole,open,attributes,content,close)=>{
+if(/\bsrc\s*=/i.test(attributes)||!isJavaScriptType(attributes))return whole;
+changed=true;
+jsParts.push(content);
+return open+close;
+});
+
+if(changed){
+byId("htmlIn").value=html;
+appendExtracted("cssIn",cssParts.join("\n"));
+appendExtracted("jsIn",jsParts.join("\n"));
+updateAllStats();
+}
+return changed;
+};
+
+const closeToast=()=>{
+toast.hidden=true;
+};
+
+[
+["cssIn","cssInStats"],
+["htmlIn","htmlInStats"],
+["jsIn","jsInStats"]
+].forEach(([fieldId,statsId])=>{
+byId(fieldId).addEventListener("input",()=>{
+updateStats(fieldId,statsId);
+if(fieldId==="htmlIn")keepInlineInHtml=false;
+});
+});
+
+const initLightningCss=()=>cssReady??=(async()=>{await initCss()})();
+
+byId("splitChoice").addEventListener("click",()=>{
+byId("htmlIn").value=pendingHtml;
+keepInlineInHtml=false;
+extractInlineCode();
+closeToast();
+status.textContent="Inline-kod har flyttats till CSS- och JS-fälten. Klicka på Optimera för att fortsätta.";
+status.dataset.kind="success";
+byId("optimize").focus();
+});
+
+byId("keepChoice").addEventListener("click",()=>{
+byId("htmlIn").value=pendingHtml;
+keepInlineInHtml=true;
+updateAllStats();
+closeToast();
+status.textContent="All kod behålls i HTML-fältet. Klicka på Optimera för att fortsätta.";
+status.dataset.kind="success";
+byId("optimize").focus();
+});
+
+byId("optimize").addEventListener("click",async()=>{
+status.textContent="Optimerar…";
+status.dataset.kind="";
+try{
+if(!keepInlineInHtml)extractInlineCode();
+
+const css=byId("cssIn").value;
+if(css){
+await initLightningCss();
+const result=transformCss({
+filename:"input.css",
+code:new TextEncoder().encode(css),
+minify:true
+});
+byId("cssOut").value=new TextDecoder().decode(result.code);
+}else{
+byId("cssOut").value="";
+}
+
+const html=byId("htmlIn").value;
+if(html){
+byId("htmlOut").value=await minifyHtml(html,{
+collapseWhitespace:true,
+conservativeCollapse:true,
+removeComments:!byId("htmlComments").checked,
+removeRedundantAttributes:true,
+removeEmptyAttributes:true,
+removeScriptTypeAttributes:true,
+removeStyleLinkTypeAttributes:true,
+minifyCSS:true,
+minifyJS:true
+});
+}else{
+byId("htmlOut").value="";
+}
+
+const js=byId("jsIn").value;
+if(js){
+const result=await minifyJs(js,{
+compress:byId("compress").checked,
+mangle:byId("mangle").checked
+});
+if(result.error)throw result.error;
+byId("jsOut").value=result.code||"";
+}else{
+byId("jsOut").value="";
+}
+
+updateAllStats();
+status.textContent="Klart. HTML, CSS och JavaScript har optimerats.";
+status.dataset.kind="success";
+}catch(error){
+status.textContent="Kunde inte optimera koden: "+(error.message||"Okänt fel.");
+status.dataset.kind="error";
+}
+});
+
+byId("clear").addEventListener("click",()=>{
+["cssIn","cssOut","htmlIn","htmlOut","jsIn","jsOut"].forEach(id=>byId(id).value="");
+keepInlineInHtml=false;
+pendingHtml="";
+closeToast();
+updateAllStats();
+status.textContent="Alla fält är rensade.";
+status.dataset.kind="";
+byId("cssIn").focus();
+});
+
+document.querySelectorAll("[data-copy]").forEach(button=>button.addEventListener("click",async()=>{
+const field=byId(button.dataset.copy);
+if(!field.value){
+status.textContent="Det finns ingen utdata att kopiera.";
+status.dataset.kind="";
+return;
+}
+try{
+await navigator.clipboard.writeText(field.value);
+status.textContent="Koden har kopierats.";
+status.dataset.kind="success";
+}catch{
+field.focus();
+field.select();
+status.textContent="Markera texten och kopiera manuellt.";
+status.dataset.kind="error";
+}
+}));
+
+byId("file").addEventListener("change",async event=>{
+const file=event.target.files?.[0];
+if(!file)return;
+closeToast();
+try{
+const text=await file.text();
+const ext=file.name.split(".").pop().toLowerCase();
+
+if(ext==="html"||ext==="htm"){
+pendingHtml=text;
+keepInlineInHtml=false;
+if(hasExtractableInlineCode(text)){
+toast.hidden=false;
+byId("splitChoice").focus();
+status.textContent="HTML-filen innehåller inline-kod. Välj hur den ska hanteras.";
+status.dataset.kind="";
+}else{
+byId("htmlIn").value=text;
+updateAllStats();
+status.textContent=file.name+" har lästs in i HTML-fältet.";
+status.dataset.kind="success";
+}
+}else if(ext==="css"){
+byId("cssIn").value=text;
+updateAllStats();
+status.textContent=file.name+" har lästs in i CSS-fältet.";
+status.dataset.kind="success";
+}else if(ext==="js"||ext==="mjs"){
+byId("jsIn").value=text;
+updateAllStats();
+status.textContent=file.name+" har lästs in i JavaScript-fältet.";
+status.dataset.kind="success";
+}else{
+throw new Error("Välj en CSS-, HTML- eller JavaScript-fil.");
+}
+}catch(error){
+status.textContent=error.message||"Filen kunde inte läsas.";
+status.dataset.kind="error";
+}
+event.target.value="";
+});
+</script>
+</body>
+</html>
